@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 34,
+    "supported_formats": {
+      "min_inclusive": 9,
+      "max_inclusive": 48
+    },
+    "description": "§b커스텀 아이템 리소스팩 프리셋\n§7플러그인 연동용 예제 (Custom Model Data)"
+  }
+}
