@@ -1,0 +1,658 @@
+<title>리소스팩 아이템 연동 가이드</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #eef0e6;
+    --surface: #e2e0cf;
+    --surface-2: #d5d2bb;
+    --ink: #23261f;
+    --ink-dim: #5c6052;
+    --accent: #1c8681;
+    --accent-ink: #ffffff;
+    --accent-soft: #cdeae6;
+    --accent-2: #a8611c;
+    --accent-2-soft: #eeddc4;
+    --border: rgba(35, 38, 31, 0.15);
+    --border-strong: rgba(35, 38, 31, 0.28);
+    --code-bg: #23261f;
+    --code-ink: #e8e6da;
+    --code-accent: #6fe0d6;
+    --code-accent-2: #e8b072;
+    --shadow: 0 1px 2px rgba(30, 32, 24, 0.06), 0 8px 24px -12px rgba(30, 32, 24, 0.18);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171b;
+      --surface: #1b1f24;
+      --surface-2: #22262c;
+      --ink: #e9e7da;
+      --ink-dim: #a3a794;
+      --accent: #52d4ca;
+      --accent-ink: #0d1512;
+      --accent-soft: rgba(82, 212, 202, 0.14);
+      --accent-2: #e3a151;
+      --accent-2-soft: rgba(227, 161, 81, 0.14);
+      --border: rgba(233, 231, 218, 0.14);
+      --border-strong: rgba(233, 231, 218, 0.26);
+      --code-bg: #0e1113;
+      --code-ink: #e9e7da;
+      --code-accent: #6fe0d6;
+      --code-accent-2: #e8b072;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -14px rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #14171b;
+    --surface: #1b1f24;
+    --surface-2: #22262c;
+    --ink: #e9e7da;
+    --ink-dim: #a3a794;
+    --accent: #52d4ca;
+    --accent-ink: #0d1512;
+    --accent-soft: rgba(82, 212, 202, 0.14);
+    --accent-2: #e3a151;
+    --accent-2-soft: rgba(227, 161, 81, 0.14);
+    --border: rgba(233, 231, 218, 0.14);
+    --border-strong: rgba(233, 231, 218, 0.26);
+    --code-bg: #0e1113;
+    --code-ink: #e9e7da;
+    --code-accent: #6fe0d6;
+    --code-accent-2: #e8b072;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -14px rgba(0, 0, 0, 0.6);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans KR", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--accent-soft); }
+
+  h1, h2, h3 { font-family: "Black Han Sans", "IBM Plex Sans KR", sans-serif; text-wrap: balance; letter-spacing: 0.01em; }
+
+  code, .mono, .tree, pre {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  a { color: var(--accent); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 48px;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 32px 120px;
+  }
+
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; padding: 24px 18px 80px; }
+    .toc { position: static !important; order: 2; }
+  }
+
+  .toc {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.86rem;
+  }
+
+  .toc-label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin-bottom: 10px;
+  }
+
+  .toc a {
+    color: var(--ink-dim);
+    text-decoration: none;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border-left: 2px solid transparent;
+  }
+
+  .toc a:hover, .toc a:focus-visible {
+    color: var(--ink);
+    background: var(--surface);
+  }
+
+  .toc a.stage {
+    border-left-color: var(--border-strong);
+  }
+
+  main { min-width: 0; }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 2px;
+    background: var(--accent-2);
+    display: inline-block;
+  }
+
+  h1.title {
+    font-size: clamp(1.9rem, 4vw, 2.7rem);
+    margin: 0 0 14px;
+    line-height: 1.22;
+  }
+
+  .subtitle {
+    color: var(--ink-dim);
+    font-size: 1.02rem;
+    max-width: 62ch;
+    margin: 0 0 30px;
+  }
+
+  .slot-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+  }
+
+  .slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px 8px 8px;
+    box-shadow: var(--shadow);
+  }
+
+  .slot .icon-frame {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .slot img {
+    width: 30px;
+    height: 30px;
+    image-rendering: pixelated;
+  }
+
+  .slot .slot-meta { font-size: 0.8rem; }
+  .slot .slot-name { font-weight: 600; }
+  .slot .slot-cmd { color: var(--ink-dim); font-family: "IBM Plex Mono", monospace; font-size: 0.74rem; }
+
+  section { margin-bottom: 64px; scroll-margin-top: 28px; }
+
+  .stage-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 6px;
+  }
+
+  .stage-num {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: 999px;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  h2 {
+    font-size: 1.36rem;
+    margin: 0;
+  }
+
+  h3 {
+    font-size: 1.02rem;
+    margin: 28px 0 10px;
+    font-family: "IBM Plex Sans KR", sans-serif;
+    font-weight: 700;
+  }
+
+  .section-body { padding-left: 40px; }
+  @media (max-width: 560px) { .section-body { padding-left: 0; } }
+
+  p { margin: 0 0 14px; max-width: 68ch; }
+  ul, ol { margin: 0 0 14px; padding-left: 1.3em; }
+  li { margin-bottom: 6px; max-width: 64ch; }
+
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 22px 0 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+
+  .flow-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    min-width: 148px;
+    flex: 1 0 148px;
+    box-shadow: var(--shadow);
+  }
+
+  .flow-step .k { font-family: "IBM Plex Mono", monospace; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-2); }
+  .flow-step .t { font-weight: 700; margin: 4px 0 4px; }
+  .flow-step .d { font-size: 0.82rem; color: var(--ink-dim); }
+
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    flex: none;
+    color: var(--ink-dim);
+    font-size: 1.1rem;
+  }
+
+  .tree-wrap, .table-wrap, pre.code {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .tree {
+    padding: 18px 20px;
+    font-size: 0.86rem;
+    white-space: pre;
+    line-height: 1.85;
+    color: var(--ink);
+  }
+  .tree .dir { color: var(--accent-2); font-weight: 600; }
+  .tree .file { color: var(--ink); }
+  .tree .note { color: var(--ink-dim); }
+
+  pre.code {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    padding: 16px 18px;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    margin: 12px 0 18px;
+  }
+  pre.code .k { color: var(--code-accent); }
+  pre.code .s { color: var(--code-accent-2); }
+  pre.code .c { color: #8a8f7d; }
+
+  .code-caption {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.74rem;
+    color: var(--ink-dim);
+    margin: -6px 0 6px;
+  }
+
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.88rem; }
+  .table-wrap { padding: 2px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td .tag { display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; background: var(--accent-soft); color: var(--accent); padding: 2px 8px; border-radius: 999px; }
+
+  .note {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-2);
+    background: var(--accent-2-soft);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 0.88rem;
+    margin: 8px 0 18px;
+  }
+  .note.info { border-left-color: var(--accent); background: var(--accent-soft); }
+  .note b { font-weight: 700; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 18px 0;
+  }
+  @media (max-width: 640px) { .compare { grid-template-columns: 1fr; } }
+
+  .compare .card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .compare .card h4 {
+    margin: 0 0 8px;
+    font-size: 0.92rem;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  .compare .card.legacy h4 { color: var(--ink-dim); }
+  .compare .card.modern h4 { color: var(--accent); }
+  .compare ul { padding-left: 1.1em; font-size: 0.86rem; }
+
+  .checklist { list-style: none; padding: 0; }
+  .checklist li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist .box {
+    width: 18px; height: 18px; border-radius: 5px;
+    border: 1.5px solid var(--border-strong);
+    flex: none; margin-top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent); font-size: 0.75rem;
+  }
+
+  footer {
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 0.84rem;
+    color: var(--ink-dim);
+  }
+  footer .path {
+    font-family: "IBM Plex Mono", monospace;
+    color: var(--accent-2);
+  }
+
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .flow-step, .compare .card, .slot { transition: transform 0.15s ease; }
+  }
+</style>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차">
+    <div class="toc-label">목차</div>
+    <a href="#concept">개념 한눈에 보기</a>
+    <a href="#stage1" class="stage">① 이미지 넣기</a>
+    <a href="#stage2" class="stage">② 모델 JSON 작성</a>
+    <a href="#stage3" class="stage">③ 베이스 아이템 연동</a>
+    <a href="#stage4" class="stage">④ 플러그인 지급</a>
+    <a href="#items">어떤 아이템을 쓸까</a>
+    <a href="#versions">레거시 vs 신형</a>
+    <a href="#deploy">배포 &amp; 설치</a>
+    <a href="#checklist">체크리스트</a>
+  </nav>
+
+  <main>
+    <p class="eyebrow">Minecraft · Plugin ↔ Resource Pack</p>
+    <h1 class="title">리소스팩과 플러그인,<br>커스텀 아이템으로 잇기</h1>
+    <p class="subtitle">
+      이미지를 리소스팩 어디에 넣고, 어떤 바닐라 아이템에 연동해야 플러그인이 그 모양 그대로 아이템을 지급할 수 있는지를
+      처음부터 끝까지 순서대로 정리했습니다. 아래 프리셋(<span class="mono">resourcepack-preset/</span>)에 있는
+      검·물약·룬 3종 예제를 기준으로 설명합니다.
+    </p>
+
+    <div class="slot-row">
+      <div class="slot">
+        <span class="icon-frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAQElEQVR42mNgGChwQs7mP0Wan0Xl/R/VPBCar6w3/0+RZqINAGlGTigkadaQ4ftvoyEyCDSTFGjYNBMNKNIMBACTzVX2v8TpAQAAAABJRU5ErkJggg==" alt="루비 소검 아이콘" /></span>
+        <span class="slot-meta"><span class="slot-name">루비 소검</span><br><span class="slot-cmd">DIAMOND_SWORD · 100001</span></span>
+      </div>
+      <div class="slot">
+        <span class="icon-frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAX0lEQVR42mNgoBXQ0ND4j4zpa8CqE5dOgDAuPlEGECNGtGaSDIEpsjkR9R8ZE2UAsgKQpopn01AMIGgILtuJdgW6Ac+ePVtAkQFkuwBXIJIckGRHI66ERFJiwoZpkmsBd1+1quqO2qQAAAAASUVORK5CYII=" alt="엘릭서 아이콘" /></span>
+        <span class="slot-meta"><span class="slot-name">엘릭서</span><br><span class="slot-cmd">STICK · 100002</span></span>
+      </div>
+      <div class="slot">
+        <span class="icon-frame"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWElEQVR42mNgoCZ4eO/s/69fX+PEIHmyNeM1BFkziB9lMw1DEVEGwDTDMFkGoLsAxibLAHTXUOQCog2gOAywxQDRXkD2BlnRSHZCItYQvEmZkCEENQ8YAADkY3I1xbTxRgAAAABJRU5ErkJggg==" alt="고대의 룬 아이콘" /></span>
+        <span class="slot-meta"><span class="slot-name">고대의 룬</span><br><span class="slot-cmd">PAPER · 100003</span></span>
+      </div>
+    </div>
+
+    <section id="concept">
+      <div class="stage-head"><h2>개념 한눈에 보기</h2></div>
+      <div class="section-body">
+        <p>
+          플러그인이 "특별한 모양의 아이템"을 지급하는 원리는 사실 단순합니다. 마인크래프트 아이템 자체에는
+          그림을 담을 공간이 없고, 대신 <b>리소스팩이 특정 조건(커스텀 모델 데이터 번호)을 만나면 다른 모델을
+          보여주도록</b> 그림을 대신 그려주는 것뿐입니다. 서버·클라이언트 모두 같은 리소스팩을 갖고 있어야
+          그림이 보입니다.
+        </p>
+        <div class="flow">
+          <div class="flow-step"><div class="k">Texture</div><div class="t">이미지 (.png)</div><div class="d">아이템의 실제 그림</div></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="k">Model</div><div class="t">모델 (.json)</div><div class="d">이미지를 아이템 형태에 매핑</div></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="k">Override</div><div class="t">베이스 아이템 연동</div><div class="d">번호가 맞으면 새 모델 사용</div></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step"><div class="k">Plugin</div><div class="t">아이템 지급</div><div class="d">같은 번호로 ItemStack 생성</div></div>
+        </div>
+        <p class="note info">
+          핵심은 <b>번호 일치</b>입니다. 리소스팩 모델 파일에 적은 <code>custom_model_data</code> 값과
+          플러그인 코드에서 <code>setCustomModelData()</code>에 넘기는 값이 정확히 같아야만 그림이 바뀝니다.
+        </p>
+      </div>
+    </section>
+
+    <section id="stage1">
+      <div class="stage-head"><span class="stage-num">1</span><h2>이미지는 어디에 넣나</h2></div>
+      <div class="section-body">
+        <p>모든 아이템 텍스처는 아래 경로에 PNG로 들어갑니다. 바닐라 파일과 겹치지 않도록 <span class="mono">custom</span> 같은 하위 폴더로 분리하는 것이 관례입니다.</p>
+        <div class="tree-wrap">
+          <div class="tree"><span class="dir">assets/minecraft/textures/item/</span>
+└─ <span class="dir">custom/</span>              <span class="note">← 새로 만드는 이미지는 전부 여기</span>
+   ├─ <span class="file">ruby_sword.png</span>
+   ├─ <span class="file">elixir_potion.png</span>
+   └─ <span class="file">ancient_rune.png</span></div>
+        </div>
+        <h3>이미지 요구사항</h3>
+        <ul>
+          <li>파일 형식은 PNG, 배경은 투명(RGBA) 사용 가능</li>
+          <li>정사각형 권장 (16×16 기본, 32×32 · 64×64도 가능 — 배수만 지키면 됨)</li>
+          <li>파일명은 소문자 + 언더바(<span class="mono">_</span>)만 사용 — 대문자·공백 금지</li>
+          <li>도구/무기 아이콘은 대각선 45도로 그려야 손에 쥔 모습이 자연스럽습니다(바닐라 검 참고)</li>
+        </ul>
+        <p class="note">
+          이미지 파일 하나만 넣는다고 게임에 보이지 않습니다. 이 이미지를 <b>가리키는 모델 JSON</b>이 반드시 있어야 합니다 → 다음 단계.
+        </p>
+      </div>
+    </section>
+
+    <section id="stage2">
+      <div class="stage-head"><span class="stage-num">2</span><h2>모델 JSON 작성</h2></div>
+      <div class="section-body">
+        <p>텍스처를 실제로 사용하는 "커스텀 모델"을 만듭니다. 손에 쥐는 무기류는 <span class="mono">item/handheld</span>를, 평면 아이템(종이·물약 등)은 <span class="mono">item/generated</span>을 부모로 씁니다.</p>
+        <p class="code-caption">assets/minecraft/models/item/custom/ruby_sword.json</p>
+        <pre class="code">{
+  <span class="k">"parent"</span>: <span class="s">"minecraft:item/handheld"</span>,
+  <span class="k">"textures"</span>: {
+    <span class="k">"layer0"</span>: <span class="s">"minecraft:item/custom/ruby_sword"</span>
+  }
+}</pre>
+      </div>
+    </section>
+
+    <section id="stage3">
+      <div class="stage-head"><span class="stage-num">3</span><h2>베이스 아이템에 연동</h2></div>
+      <div class="section-body">
+        <p>
+          이제 "다이아몬드 검을 들었는데 커스텀 모델 데이터가 100001이면, 방금 만든 <span class="mono">ruby_sword</span> 모델을 대신 보여줘"라고
+          바닐라 아이템의 모델 파일에 <span class="mono">overrides</span> 규칙을 추가합니다.
+        </p>
+        <p class="code-caption">assets/minecraft/models/item/diamond_sword.json (바닐라 파일을 덮어씀)</p>
+        <pre class="code">{
+  <span class="k">"parent"</span>: <span class="s">"minecraft:item/handheld"</span>,
+  <span class="k">"textures"</span>: { <span class="k">"layer0"</span>: <span class="s">"minecraft:item/diamond_sword"</span> },
+  <span class="k">"overrides"</span>: [
+    { <span class="k">"predicate"</span>: { <span class="k">"custom_model_data"</span>: <span class="c">100001</span> }, <span class="k">"model"</span>: <span class="s">"minecraft:item/custom/ruby_sword"</span> }
+  ]
+}</pre>
+        <p class="note">
+          <b>일반 다이아몬드 검은 그대로 유지</b>됩니다 — overrides는 저 번호가 붙은 아이템에만 적용되고,
+          번호가 없는 원본 다이아몬드 검은 평소 모습 그대로 나옵니다.
+        </p>
+      </div>
+    </section>
+
+    <section id="stage4">
+      <div class="stage-head"><span class="stage-num">4</span><h2>플러그인에서 아이템 지급</h2></div>
+      <div class="section-body">
+        <p>마지막으로 플러그인 코드에서 <b>같은 베이스 아이템 + 같은 번호</b>로 <span class="mono">ItemStack</span>을 만들면 그대로 새 모양이 적용됩니다.</p>
+        <p class="code-caption">Paper API (1.20 ~ 1.21.3)</p>
+        <pre class="code"><span class="c">ItemStack item = new ItemStack(Material.DIAMOND_SWORD);</span>
+<span class="c">ItemMeta meta = item.getItemMeta();</span>
+meta.displayName(Component.text(<span class="s">"루비 소검"</span>));
+meta.setCustomModelData(<span class="c">100001</span>); <span class="c">// diamond_sword.json의 predicate 값과 동일해야 함</span>
+<span class="c">item.setItemMeta(meta);</span></pre>
+        <p>전체 예제는 저장소의 <span class="mono">resourcepack-preset/plugin-example/CustomItems.java</span>에 있습니다.</p>
+      </div>
+    </section>
+
+    <section id="items">
+      <div class="stage-head"><h2>어떤 아이템에 연동하면 좋을까</h2></div>
+      <div class="section-body">
+        <p>베이스로 쓸 바닐라 아이템은 "생김새"가 아니라 <b>게임플레이 속성</b> 때문에 고릅니다. 자주 쓰이는 조합은 다음과 같습니다.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>베이스 아이템</th><th>속성</th><th>추천 용도</th><th>프리셋</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="mono">DIAMOND_SWORD / AXE 등</td>
+                <td>공격력·내구도·인챈트 유지, 손에 쥔 3D 모델</td>
+                <td>커스텀 무기, 스킬 검</td>
+                <td><span class="tag">예제 포함</span></td>
+              </tr>
+              <tr>
+                <td class="mono">STICK</td>
+                <td>바닐라 기능이 거의 없어 완전히 플러그인이 제어하기 쉬움</td>
+                <td>스킬 아이템, 완드, 소모품</td>
+                <td><span class="tag">예제 포함</span></td>
+              </tr>
+              <tr>
+                <td class="mono">PAPER</td>
+                <td>64개까지 스택, 납작한 2D 아이콘에 적합</td>
+                <td>GUI 아이콘, 퀘스트/재화 아이템</td>
+                <td><span class="tag">예제 포함</span></td>
+              </tr>
+              <tr>
+                <td class="mono">LEATHER_HORSE_ARMOR</td>
+                <td>염색 불가지만 갑옷 슬롯에 착용 가능</td>
+                <td>커스텀 갑옷·장신구</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td class="mono">SHIELD / BOW</td>
+                <td>특수 조작(우클릭 방어, 당기기)이 그대로 남음</td>
+                <td>방패·활 스킨</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td class="mono">PLAYER_HEAD</td>
+                <td>3D 블록 모델 자체 커스터마이즈 가능(별도 방식)</td>
+                <td>장식용 블록 아이템</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          하나의 베이스 아이템에 <span class="mono">overrides</span> 여러 줄을 추가하면 번호별로 여러 커스텀
+          아이템을 만들 수 있습니다. 번호가 겹치지 않게 <span class="mono">100001, 100002 …</span> 처럼
+          팀 내 규칙을 정해두는 것을 권장합니다.
+        </p>
+      </div>
+    </section>
+
+    <section id="versions">
+      <div class="stage-head"><h2>레거시 방식 vs 신형 방식</h2></div>
+      <div class="section-body">
+        <p>1.21.4부터 아이템 모델을 지정하는 더 직접적인 방법이 추가되었습니다. 서버 버전에 맞춰 선택하세요.</p>
+        <div class="compare">
+          <div class="card legacy">
+            <h4>overrides + custom_model_data</h4>
+            <ul>
+              <li>1.14 ~ 최신까지 폭넓게 호환</li>
+              <li>바닐라 모델 파일에 <span class="mono">overrides</span> 배열 추가 필요</li>
+              <li><span class="mono">ItemMeta#setCustomModelData(int)</span></li>
+            </ul>
+          </div>
+          <div class="card modern">
+            <h4>ITEM_MODEL 데이터 컴포넌트</h4>
+            <ul>
+              <li>1.21.4+ 전용, 최신 권장 방식</li>
+              <li>overrides 없이 모델을 바로 지정 — 충돌 위험이 적음</li>
+              <li><span class="mono">ItemStack#setData(DataComponentTypes.ITEM_MODEL, ...)</span></li>
+            </ul>
+          </div>
+        </div>
+        <p>두 서버 버전을 동시에 지원해야 한다면, 지금은 <b>overrides 방식</b>이 가장 무난한 기본값입니다. 프리셋도 이 방식으로 구성되어 있습니다.</p>
+      </div>
+    </section>
+
+    <section id="deploy">
+      <div class="stage-head"><h2>배포 &amp; 설치</h2></div>
+      <div class="section-body">
+        <ol>
+          <li><span class="mono">resourcepack-preset/</span> 폴더 내용을 그대로 zip으로 압축합니다 (압축 시 <span class="mono">pack.mcmeta</span>가 zip 최상위에 있어야 함).</li>
+          <li>웹에서 접근 가능한 곳에 업로드하거나, 플러그인(예: 자동 호스팅 플러그인)으로 서빙합니다.</li>
+          <li><span class="mono">server.properties</span>의 <span class="mono">resource-pack</span>, <span class="mono">resource-pack-sha1</span> 값을 채웁니다.</li>
+        </ol>
+        <p class="code-caption">SHA-1 해시 계산</p>
+        <pre class="code"><span class="c">sha1sum</span> resourcepack.zip</pre>
+        <p class="note">서버 버전이 바뀌면 <span class="mono">pack.mcmeta</span>의 <span class="mono">pack_format</span> 값도 맞춰 갱신해야 리소스팩 경고가 뜨지 않습니다.</p>
+      </div>
+    </section>
+
+    <section id="checklist">
+      <div class="stage-head"><h2>체크리스트</h2></div>
+      <div class="section-body">
+        <ul class="checklist">
+          <li><span class="box">✓</span> 이미지가 <span class="mono">textures/item/custom/</span>에 있는가</li>
+          <li><span class="box">✓</span> 커스텀 모델 JSON이 그 이미지를 <span class="mono">layer0</span>으로 참조하는가</li>
+          <li><span class="box">✓</span> 베이스 아이템 모델의 <span class="mono">overrides</span>에 같은 번호 · 같은 모델 경로가 있는가</li>
+          <li><span class="box">✓</span> 플러그인 코드의 <span class="mono">setCustomModelData()</span> 값이 위 번호와 정확히 같은가</li>
+          <li><span class="box">✓</span> 클라이언트가 서버와 같은 리소스팩(같은 sha1)을 적용했는가</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      실제로 바로 쓸 수 있는 프리셋 파일 전체는 저장소의 <span class="path">resourcepack-preset/</span> 폴더에 있습니다
+      (검·물약·룬 3종 텍스처 + 모델 + 플러그인 예제 코드 포함).
+    </footer>
+  </main>
+</div>
